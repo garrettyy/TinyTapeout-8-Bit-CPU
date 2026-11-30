@@ -1,42 +1,40 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# SPI 8-bit Capstone CPU
 
-# Tiny Tapeout Verilog Project Template
+This project uses the
+[TinyTapeout SKY130 Verilog template](https://github.com/TinyTapeout/ttsky-verilog-template).
+Build sources and the TinyTapeout pin wrapper are in `src/`.
 
-- [Read the documentation for project](docs/info.md)
+1. In the fork, enable Actions if GitHub prompts you. Set **Settings → Pages →
+   Source → GitHub Actions** for the viewer. Push the project files, or use
+   **Actions → gds → Run workflow** after the workflow is available.
+2. Open the GDS run and check the build, precheck, gate-level test, and viewer
+   jobs. Use the run summary for the resulting viewer and download the build
+   artifacts. The ASIC target is 1×1 tile at 50 MHz (20 ns).
 
-## What is Tiny Tapeout?
+The simulation checks SPI at the TinyTapeout pins, so the same stimulus can be
+used against RTL and the powered gate-level netlist. See [the design and
+pin-level test instructions](docs/info.md).
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+For the first physical run, check placement utilization before tuning timing.
+A 256×8 byte array with whole-memory reset and asynchronous read may map to
+2,048 individually stored bits plus read logic. If placement fails, inspect
+the synthesized area and ask whether the course permits reducing the memory
+depth before changing the architecture or tile target.
 
-To learn more and get started, visit https://tinytapeout.com.
+In the physical reports, record setup and hold worst slack, total negative
+slack, and violating endpoints for each analyzed corner. Use the actual worst
+setup slack, since some WNS summaries are zero for a passing design. As a
+first estimate, subtract the worst setup slack in ns from the 20 ns period
+and divide 1,000 by the result to estimate MHz. Rerun timing or implementation
+at the proposed period to validate it. Check hold separately.
 
-## Set up your Verilog project
+To locate inserted hold buffers, start with the timing-repair logs and the
+nets they identify. Trace those through the post-repair netlist or layout and
+compare against the earlier stage. In the viewer, look for instance names
+associated with `alu_inst` and `imem_inst`. If synthesis flattened the
+hierarchy, trace the mapped cells from the ALU and IMEM signal names.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
-
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
-
-## Enable GitHub actions to build the results page
-
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+Report total power as internal + switching + leakage, with the units, corner,
+core frequency, and assumed activity. Distinguish a default-activity estimate
+from one using a representative workload waveform. Record actual results
+here after the physical run.
