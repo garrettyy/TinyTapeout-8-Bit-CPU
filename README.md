@@ -15,11 +15,9 @@ The simulation checks SPI at the TinyTapeout pins, so the same stimulus can be
 used against RTL and the powered gate-level netlist. See [the design and
 pin-level test instructions](docs/info.md).
 
-For the first physical run, check placement utilization before tuning timing.
-A 256×8 byte array with whole-memory reset and asynchronous read may map to
-2,048 individually stored bits plus read logic. If placement fails, inspect
-the synthesized area and ask whether the course permits reducing the memory
-depth before changing the architecture or tile target.
+The first physical run could not place the 256-byte version in one tile.
+This version has 16 bytes of data memory. Check placement utilization on the
+new run before tuning timing.
 
 In the physical reports, record setup and hold worst slack, total negative
 slack, and violating endpoints for each analyzed corner. Use the actual worst

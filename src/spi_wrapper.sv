@@ -11,10 +11,10 @@ module spi_wrapper (
     output logic miso
 );
 
-logic [7:0] tx_byte;
 logic [7:0] rx_byte;
 logic rx_valid;
-logic miso_enable;
+// The TinyTapeout top uses a dedicated MISO output with no output enable.
+logic unused_miso_enable;
 
 
 localparam LOAD = 1'b0;
@@ -75,7 +75,7 @@ spi_slave spi_slave_inst (
 
     .tx_byte(result_byte), 
     .miso(miso),
-    .miso_enable(miso_enable),
+    .miso_enable(unused_miso_enable),
 
     .rx_byte(rx_byte),
     .rx_valid(rx_valid)

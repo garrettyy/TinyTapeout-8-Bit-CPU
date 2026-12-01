@@ -10,6 +10,7 @@ module ctrl_unit (
 );
 
 assign alu_op = insn[7:5]; // top 3 bits of instruction determine ALU operation
+wire [4:0] unused_operand_fields = insn[4:0]; // Decoded in the datapath.
 
 always_comb begin
     reg_write = 1'b0;

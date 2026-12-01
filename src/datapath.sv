@@ -84,9 +84,9 @@ module datapath (
         .clk(clk),
         .rst_n(rst_n),
         .st_data(rs2_data),
-        .st_address(rs1_data), // ST: memory[rs1] = rs2
+        .st_address(rs1_data[3:0]), // ST: memory[rs1 mod 16] = rs2
         .mem_write(mem_write),
-        .ld_addr(alu_result), // LD: rs1 = memory[rs1 + immediate]
+        .ld_addr(alu_result[3:0]), // LD: rs1 = memory[(rs1 + immediate) mod 16]
         .ld_data(memory_read_data),
         .dmem_out(result_byte)
     );
