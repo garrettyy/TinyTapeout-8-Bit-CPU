@@ -7,8 +7,8 @@ the next transfer.
 
 **One SKY130 tile · 50 MHz post-route timing target met · 0.941 mW estimated nominal power**
 
-[Explore the routed layout](https://garrettyy.github.io/ttsky-verilog-template/) ·
-[View the ASIC build and reports](https://github.com/garrettyy/ttsky-verilog-template/actions/runs/46545395572)
+[Explore the routed layout](https://garrettyy.github.io/TinyTapeout-8-Bit-CPU/) ·
+[View the ASIC build and reports](https://github.com/garrettyy/TinyTapeout-8-Bit-CPU/actions/runs/46545395572)
 
 ## Architecture
 
@@ -114,7 +114,7 @@ clock constraint. The die is 161.000 × 111.520 µm. The floorplan reports
 9,442.806 µm² of instances in a 16,493.318 µm² core, and global placement
 reported 66.398% utilization. GDS generation, precheck, gate-level SPI
 simulation, and viewer deployment passed in
-[run 46545395572](https://github.com/garrettyy/ttsky-verilog-template/actions/runs/46545395572).
+[run 46545395572](https://github.com/garrettyy/TinyTapeout-8-Bit-CPU/actions/runs/46545395572).
 The run's **GDS_logs** artifact contains the raw reports and final layout.
 
 ### Post-route timing
