@@ -19,6 +19,10 @@ The 256-byte version exceeded one tile, and the 16-byte version failed
 detailed placement after hold repair. This version uses 8 bytes of data
 memory to leave more room for placement and timing repair.
 
+<img width="768" height="1024" alt="7F15FD25-AC50-4BF2-B51D-BAAD64B14B45_1_105_c" src="https://github.com/user-attachments/assets/9c6d6d2d-9dc7-4b60-af16-2cf2f0891961" />
+<img width="1024" height="768" alt="83FB515E-4839-4201-A30E-4679CD8C275E_1_105_c" src="https://github.com/user-attachments/assets/450cf870-6fa7-44a9-9c22-34f0ef1badee" />
+
+
 ## Physical design results
 
 The 8-byte design completed place and route on one SKY130 tile at a 20 ns
