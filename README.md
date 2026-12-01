@@ -1,4 +1,4 @@
-# SPI 8-bit Capstone CPU
+# SPI 8-bit CPU
 
 This project uses the
 [TinyTapeout SKY130 Verilog template](https://github.com/TinyTapeout/ttsky-verilog-template).
