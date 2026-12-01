@@ -15,9 +15,9 @@ The simulation checks SPI at the TinyTapeout pins, so the same stimulus can be
 used against RTL and the powered gate-level netlist. See [the design and
 pin-level test instructions](docs/info.md).
 
-The first physical run could not place the 256-byte version in one tile.
-This version has 16 bytes of data memory. Check placement utilization on the
-new run before tuning timing.
+The 256-byte version exceeded one tile, and the 16-byte version failed
+detailed placement after hold repair. This version uses 8 bytes of data
+memory to leave more room for placement and timing repair.
 
 In the physical reports, record setup and hold worst slack, total negative
 slack, and violating endpoints for each analyzed corner. Use the actual worst

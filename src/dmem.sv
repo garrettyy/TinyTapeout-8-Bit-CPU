@@ -1,6 +1,6 @@
 // you can remove if you don't plan to support ld/st
 module dmem #(
-    parameter DMEM_SIZE = 16
+    parameter DMEM_SIZE = 8
 )(
     input logic clk,
     input logic rst_n,

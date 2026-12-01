@@ -1,7 +1,7 @@
 ## How it works
 
 This is an 8-bit, single-cycle CPU with four 8-bit registers, four instruction
-slots, and 16 bytes of data memory. The SPI wrapper loads a program, executes
+slots, and 8 bytes of data memory. The SPI wrapper loads a program, executes
 four instructions, and returns data-memory byte zero during the next load.
 
 | Opcode | Operation |
@@ -20,7 +20,7 @@ Bits 7:5 select the operation. Bits 4:3 identify the first register and bits
 instructions write back to the first register. ADDI and LD use bits 2:0 as an
 unsigned immediate. LD writes the addressed byte to the first register. ST uses
 the first register as the address and the second as the data. Both use the
-low four bits of the computed address, so addresses wrap modulo 16.
+low three bits of the computed address, so addresses wrap modulo 8.
 
 ```mermaid
 flowchart LR
