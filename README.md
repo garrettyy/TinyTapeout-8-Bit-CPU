@@ -1,27 +1,111 @@
 # SPI 8-bit CPU
 
-This project uses the
-[TinyTapeout SKY130 Verilog template](https://github.com/TinyTapeout/ttsky-verilog-template).
-Build sources and the TinyTapeout pin wrapper are in `src/`.
+A single-cycle SystemVerilog CPU with a custom 8-bit instruction set, built for
+the UCLA Digital Tapeout capstone. An SPI host loads a four-instruction program,
+the core executes one instruction per cycle, and the host reads the result on
+the next transfer.
 
-1. In the fork, enable Actions if GitHub prompts you. Set **Settings → Pages →
-   Source → GitHub Actions** for the viewer. Push the project files, or use
-   **Actions → gds → Run workflow** after the workflow is available.
-2. Open the GDS run and check the build, precheck, gate-level test, and viewer
-   jobs. Use the run summary for the resulting viewer and download the build
-   artifacts. The ASIC target is 1×1 tile at 50 MHz (20 ns).
+**One SKY130 tile · 50 MHz post-route timing target met · 0.941 mW estimated nominal power**
 
-The simulation checks SPI at the TinyTapeout pins, so the same stimulus can be
-used against RTL and the powered gate-level netlist. See [the design and
-pin-level test instructions](docs/info.md).
+[Explore the routed layout](https://garrettyy.github.io/ttsky-verilog-template/) ·
+[View the ASIC build and reports](https://github.com/garrettyy/ttsky-verilog-template/actions/runs/46545395572)
 
-The 256-byte version exceeded one tile, and the 16-byte version failed
-detailed placement after hold repair. This version uses 8 bytes of data
-memory to leave more room for placement and timing repair.
+## Architecture
 
-<img width="768" height="1024" alt="7F15FD25-AC50-4BF2-B51D-BAAD64B14B45_1_105_c" src="https://github.com/user-attachments/assets/9c6d6d2d-9dc7-4b60-af16-2cf2f0891961" />
-<img width="1024" height="768" alt="83FB515E-4839-4201-A30E-4679CD8C275E_1_105_c" src="https://github.com/user-attachments/assets/450cf870-6fa7-44a9-9c22-34f0ef1badee" />
+The core has four 8-bit registers, four instruction slots, and eight bytes of
+data memory. The ALU shares an adder across addition, subtraction, and load address
+calculation. The load/execute controller holds the CPU while the SPI slave receives
+four bytes, then runs exactly four core cycles before accepting the next program.
+Registers and data memory persist between programs until reset.
 
+```mermaid
+flowchart LR
+    Host["SPI master"] -->|SCLK, CS_N, MOSI| SPI["SPI slave"]
+    SPI -->|MISO| Host
+    SPI -->|Bytes + valid| FSM["Load / execute controller"]
+    FSM -->|Write instruction bytes| IMEM["Instruction memory · 4 × 8"]
+    FSM -->|Run / hold| PC["Program counter"]
+    FSM -->|Enable CPU writes| Decode["Control decoder"]
+    PC -->|Fetch address| IMEM
+    IMEM -->|Opcode| Decode
+    IMEM -->|Register fields| RF["Register file · 4 × 8"]
+    IMEM -->|Zero-extended immediate| Operand["ALU operand mux"]
+    RF -->|Second operand| Operand
+    RF -->|First operand| ALU["8-bit ALU"]
+    Operand --> ALU
+    Decode -.-> ALU
+    Decode -.-> Operand
+    Decode -.-> WB["Writeback mux"]
+    RF -->|Store address and data| DMEM["Data memory · 8 × 8"]
+    ALU -->|Load address| DMEM
+    ALU -->|Arithmetic or logic result| WB
+    DMEM -->|Loaded byte| WB
+    WB -->|Register writeback| RF
+    DMEM -->|Byte at address 0| SPI
+```
+
+## Instruction set
+
+Each instruction is one byte. Bits `[7:5]` hold the opcode. Register numbers
+`r0` through `r3` encode as `00`, `01`, `10`, and `11`. All four registers
+are writable.
+
+| Format | `[7:5]` | `[4:3]` | `[2:0]` |
+| --- | --- | --- | --- |
+| R-type | Opcode | First source and destination `rA` | Second source `rB` in `[2:1]`, bit `[0]` ignored |
+| I-type | Opcode | Source and destination `rA` | Unsigned immediate `imm3` (0–7) |
+| Store | Opcode | Address register `rA` | Data register `rB` in `[2:1]`, bit `[0]` ignored |
+
+| Opcode | Instruction | Operation |
+| --- | --- | --- |
+| `000` | `ADD rA, rB` | `rA ← rA + rB` |
+| `001` | `SUB rA, rB` | `rA ← rA − rB` |
+| `010` | `AND rA, rB` | `rA ← rA & rB` |
+| `011` | `OR rA, rB` | `rA ← rA OR rB` |
+| `100` | `XOR rA, rB` | `rA ← rA XOR rB` |
+| `101` | `ADDI rA, imm3` | `rA ← rA + imm3` |
+| `110` | `LD rA, imm3` | `rA ← mem[(rA + imm3) mod 8]` |
+| `111` | `ST rA, rB` | `mem[rA mod 8] ← rB` |
+
+Arithmetic wraps modulo 256. Data memory uses the low three address bits.
+Store sends the address and data directly from the register file. Programs
+execute sequentially from slot 0 through slot 3. The ISA has no branches or
+condition flags.
+
+<details>
+<summary>Original ISA notes and datapath sketch</summary>
+
+<img width="440" alt="Handwritten R-type, I-type, and store instruction encodings" src="https://github.com/user-attachments/assets/9c6d6d2d-9dc7-4b60-af16-2cf2f0891961" />
+<img width="640" alt="Hand-drawn CPU datapath with PC, instruction memory, control decoder, register file, ALU, and data memory" src="https://github.com/user-attachments/assets/450cf870-6fa7-44a9-9c22-34f0ef1badee" />
+
+</details>
+
+## SPI demo and verification
+
+Use SPI mode 0, MSB first, with one chip-select assertion per four-byte program.
+The simulation uses a 50 MHz core clock and a 3.125 MHz SPI clock. See the
+[TinyTapeout pin mapping](info.yaml#L24) and [testbench](test/tb.v).
+
+| Byte | Instruction | Effect after reset |
+| --- | --- | --- |
+| `A3` | `ADDI r0, 3` | `r0 = 3` |
+| `AC` | `ADDI r1, 4` | `r1 = 4` |
+| `02` | `ADD r0, r1` | `r0 = 7` |
+| `F0` | `ST r2, r0` | `mem[0] = 7` because `r2` starts at zero |
+
+Send `A3 AC 02 F0` over MOSI after reset, deassert chip select, and allow the
+four execution cycles to finish. The next transfer returns `07` on MISO
+during its first byte while receiving the next program. The first transfer
+after reset returns `00`.
+
+The pin-level test verifies successive programs and result readback in RTL and
+in the generated gate-level netlist. To run the RTL test locally with Icarus
+Verilog, run these commands from the repository root:
+
+```sh
+iverilog -g2012 -DSTANDALONE -s tb -o /tmp/capstone_spi_tb src/*.sv src/project.v test/tb.v
+vvp /tmp/capstone_spi_tb
+```
 
 ## Physical design results
 
@@ -31,6 +115,7 @@ clock constraint. The die is 161.000 × 111.520 µm. The floorplan reports
 reported 66.398% utilization. GDS generation, precheck, gate-level SPI
 simulation, and viewer deployment passed in
 [run 46545395572](https://github.com/garrettyy/ttsky-verilog-template/actions/runs/46545395572).
+The run's **GDS_logs** artifact contains the raw reports and final layout.
 
 ### Post-route timing
 
@@ -72,8 +157,11 @@ The nominal post-route report (`nom_tt_025C_1v80`, 25 °C, 1.80 V,
 0.207 mW switching power, and 8.53 nW leakage. This is an OpenROAD
 estimate without a workload waveform.
 
-### Layout
+## Source and build
 
-[Open the routed layout](https://garrettyy.github.io/ttsky-verilog-template/).
-Add a viewer capture highlighting the ALU and instruction memory for the
-capstone submission.
+- [SystemVerilog RTL and TinyTapeout pin wrapper](src/)
+- [TinyTapeout project metadata and pin definitions](info.yaml)
+- [GDS workflow](.github/workflows/gds.yaml) and [test workflow](.github/workflows/test.yaml)
+
+Built with the [UCLA capstone starter](https://github.com/UCLA-Tapeout-Club/capstone-skeleton-code)
+and the [TinyTapeout SKY130 template](https://github.com/TinyTapeout/ttsky-verilog-template).
