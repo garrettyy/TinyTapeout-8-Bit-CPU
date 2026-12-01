@@ -18,31 +18,7 @@ calculation. The load/execute controller holds the CPU while the SPI slave recei
 four bytes, then runs exactly four core cycles before accepting the next program.
 Registers and data memory persist between programs until reset.
 
-```mermaid
-flowchart LR
-    Host["SPI master"] -->|SCLK, CS_N, MOSI| SPI["SPI slave"]
-    SPI -->|MISO| Host
-    SPI -->|Bytes + valid| FSM["Load / execute controller"]
-    FSM -->|Write instruction bytes| IMEM["Instruction memory · 4 × 8"]
-    FSM -->|Run / hold| PC["Program counter"]
-    FSM -->|Enable CPU writes| Decode["Control decoder"]
-    PC -->|Fetch address| IMEM
-    IMEM -->|Opcode| Decode
-    IMEM -->|Register fields| RF["Register file · 4 × 8"]
-    IMEM -->|Zero-extended immediate| Operand["ALU operand mux"]
-    RF -->|Second operand| Operand
-    RF -->|First operand| ALU["8-bit ALU"]
-    Operand --> ALU
-    Decode -.-> ALU
-    Decode -.-> Operand
-    Decode -.-> WB["Writeback mux"]
-    RF -->|Store address and data| DMEM["Data memory · 8 × 8"]
-    ALU -->|Load address| DMEM
-    ALU -->|Arithmetic or logic result| WB
-    DMEM -->|Loaded byte| WB
-    WB -->|Register writeback| RF
-    DMEM -->|Byte at address 0| SPI
-```
+<img width="1024" height="768" alt="83FB515E-4839-4201-A30E-4679CD8C275E_1_105_c" src="https://github.com/user-attachments/assets/450cf870-6fa7-44a9-9c22-34f0ef1badee" />
 
 ## Instruction set
 
@@ -72,13 +48,7 @@ Store sends the address and data directly from the register file. Programs
 execute sequentially from slot 0 through slot 3. The ISA has no branches or
 condition flags.
 
-<details>
-<summary>Original ISA notes and datapath sketch</summary>
-
-<img width="440" alt="Handwritten R-type, I-type, and store instruction encodings" src="https://github.com/user-attachments/assets/9c6d6d2d-9dc7-4b60-af16-2cf2f0891961" />
-<img width="640" alt="Hand-drawn CPU datapath with PC, instruction memory, control decoder, register file, ALU, and data memory" src="https://github.com/user-attachments/assets/450cf870-6fa7-44a9-9c22-34f0ef1badee" />
-
-</details>
+<img width="768" height="1024" alt="7F15FD25-AC50-4BF2-B51D-BAAD64B14B45_1_105_c" src="https://github.com/user-attachments/assets/9c6d6d2d-9dc7-4b60-af16-2cf2f0891961" />
 
 ## SPI demo and verification
 
