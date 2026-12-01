@@ -10,9 +10,14 @@ module tb;
     wire [7:0] uo_out, uio_oe, uio_out;
     reg [7:0] incoming;
 
+`ifdef GL_TEST
+    wire VPWR = 1'b1;
+    wire VGND = 1'b0;
+`endif
+
     tt_um_garrettyy_capstone user_project (
 `ifdef GL_TEST
-        .VPWR(1'b1), .VGND(1'b0),
+        .VPWR(VPWR), .VGND(VGND),
 `endif
         .ena(1'b1), .clk(clk), .rst_n(rst_n),
         .ui_in({5'b0, mosi, cs_n, sclk}), .uo_out(uo_out),
