@@ -130,6 +130,7 @@ estimate without a workload waveform.
 ## Source and build
 
 - [SystemVerilog RTL and TinyTapeout pin wrapper](src/)
+- [Module and integration testbenches](test/rtl/) (`make -C test/rtl`)
 - [TinyTapeout project metadata and pin definitions](info.yaml)
 - [GDS workflow](.github/workflows/gds.yaml) and [test workflow](.github/workflows/test.yaml)
 
